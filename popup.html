@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小红书笔记媒体下载</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand-icon" aria-hidden="true">↓</div>
+    <div>
+      <h1>笔记媒体下载</h1>
+      <p class="header-subtitle">图片和 MP4 分别保存</p>
+    </div>
+    <button id="refresh" class="quiet-button" type="button" title="重新读取当前笔记">重新读取</button>
+  </header>
+
+  <main>
+    <section id="message" class="message" role="status" aria-live="polite">正在读取当前笔记…</section>
+    <section id="content" hidden>
+      <div class="note-heading">
+        <div class="note-heading-text">
+          <p class="eyebrow">当前笔记</p>
+          <h2 id="note-title"></h2>
+          <p id="note-count" class="muted"></p>
+        </div>
+      </div>
+      <div class="actions-bar">
+        <span>选择单个下载，或全部保存</span>
+        <button id="download-all" class="primary-button" type="button">下载全部</button>
+      </div>
+      <p id="warning" class="warning" hidden></p>
+      <div id="media-grid" class="media-grid"></div>
+    </section>
+  </main>
+  <footer>单张保存到 Chrome 下载目录；全部下载按“作者/笔记标题”建文件夹。</footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
