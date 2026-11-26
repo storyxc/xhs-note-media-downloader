@@ -43,29 +43,44 @@ test('单个下载只提交所选文件', async () => {
   assert.deepEqual(calls.map(call => call.filename), ['笔记_003.png']);
 });
 
-test('全部下载按作者和笔记标题创建相对目录', async () => {
+test('批量下载的图片和动图都直接提交到下载目录根目录', async () => {
+  const calls = [];
+  const items = [
+    { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a.jpeg' },
+    { kind: 'live', index: 1, extension: 'mp4', url: 'https://sns.xhscdn.com/a.mp4' },
+  ];
+  const result = await startDownloads('ootd', items, async options => calls.push(options), { mode: 'batch', author: '小邵' });
+  assert.equal(result.started, 2);
+  assert.deepEqual(calls.map(call => call.filename), ['ootd_001.jpeg', 'ootd_001.mp4']);
+  assert.ok(calls.every(call => call.relativePath === undefined));
+});
+
+test('批量下载只提交标题文件名', async () => {
   const calls = [];
   const item = { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a?imageView2/format/jpeg' };
   const result = await startDownloads('ootd', [item], async options => calls.push(options), { mode: 'batch', author: '小邵' });
   assert.equal(result.started, 1);
   assert.equal(calls[0].filename, 'ootd_001.jpeg');
-  assert.equal(calls[0].relativePath, '小邵/ootd/ootd_001.jpeg');
+  assert.equal(calls[0].relativePath, undefined);
 });
 
-test('目录名称中的斜杠和 Windows 禁用字符不能改变保存层级', async () => {
+test('标题中的斜杠不会改变保存层级', async () => {
   const calls = [];
   const item = { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a' };
   await startDownloads('穿搭/秋天', [item], async options => calls.push(options), { mode: 'batch', author: '小邵:日常' });
-  assert.equal(calls[0].relativePath, '小邵_日常/穿搭_秋天/穿搭_秋天_001.jpeg');
+  assert.equal(calls[0].filename, '穿搭_秋天_001.jpeg');
+  assert.equal(calls[0].relativePath, undefined);
 });
 
-test('同名笔记使用区分目录时文件名仍只包含笔记标题和序号', async () => {
+test('同名笔记直接保存时交由 Chrome 区分同名文件', async () => {
   const calls = [];
   const item = { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a' };
   await startDownloads('ootd', [item], async options => calls.push(options), {
     mode: 'batch', author: '小邵', folderTitle: 'ootd_6ac0ae3a000000001203c6da',
   });
-  assert.equal(calls[0].relativePath, '小邵/ootd_6ac0ae3a000000001203c6da/ootd_001.jpeg');
+  assert.equal(calls[0].filename, 'ootd_001.jpeg');
+  assert.equal(calls[0].relativePath, undefined);
+  assert.equal(calls[0].conflictAction, 'uniquify');
 });
 
 test('遇到非法地址或下载提交失败时停止后续提交', async () => {

@@ -112,9 +112,9 @@ test('已有文件时允许 Chrome 添加数字后缀', async () => {
   downloadedPath = 'C:\\Downloads\\笔记_001.jpeg';
 });
 
-test('批量文件只在确定名称期间建议作者和笔记目录', async () => {
+test('即使收到旧版目录参数，也只建议下载根目录中的文件名', async () => {
   requests.length = 0;
-  downloadedPath = 'C:\\Users\\story\\Desktop\\小邵\\ootd\\ootd_001.jpeg';
+  downloadedPath = 'C:\\Users\\story\\Desktop\\ootd_001.jpeg';
   const url = 'blob:chrome-extension://test-extension/batch-image';
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/offscreen.html' };
   let registered;
@@ -124,14 +124,13 @@ test('批量文件只在确定名称期间建议作者和笔记目录', async ()
   assert.equal(typeof filenameListener, 'function');
   let suggestion;
   filenameListener({ url, byExtensionId: 'test-extension' }, value => { suggestion = value; });
-  assert.deepEqual(suggestion, { filename: '小邵/ootd/ootd_001.jpeg', conflictAction: 'uniquify' });
+  assert.deepEqual(suggestion, { filename: 'ootd_001.jpeg', conflictAction: 'uniquify' });
   assert.equal(filenameListener, undefined);
   assert.deepEqual(await started, { ok: true });
   const completed = new Promise(resolve => listener({ type: 'blob-wait', url }, sender, resolve));
   createdListener({ id: 20, url });
   changedListener({ id: 20, state: { current: 'complete' } });
   assert.deepEqual(await completed, { ok: true });
-  assert.equal(sessionData.xhsDownloadRoot, 'C:/Users/story/Desktop');
   downloadedPath = 'C:\\Downloads\\笔记_001.jpeg';
 });
 
@@ -173,6 +172,7 @@ test('批量下载后单张误入旧目录时明确报告位置被修改', async
 test('单张的文件名和位置同时被改写时优先提示保存位置异常', async () => {
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/offscreen.html' };
   const url = 'blob:chrome-extension://test-extension/wrong-name-and-location';
+  sessionData.xhsDownloadRoot = 'C:/Users/story/Desktop';
   listener({ type: 'blob-register', url, filename: '另外一篇_001.jpeg' }, sender, () => {});
   const completed = new Promise(resolve => listener({ type: 'blob-wait', url }, sender, resolve));
   downloadedPath = 'C:\\Users\\story\\Desktop\\小邵\\ootd\\image-id.jpeg';
@@ -180,6 +180,7 @@ test('单张的文件名和位置同时被改写时优先提示保存位置异�
   changedListener({ id: 23, state: { current: 'complete' } });
   assert.deepEqual(await completed, { ok: false, code: 'LOCATION_OVERRIDDEN' });
   downloadedPath = 'C:\\Downloads\\笔记_001.jpeg';
+  delete sessionData.xhsDownloadRoot;
 });
 
 test('批量下载启动失败时移除临时命名监听', async () => {
@@ -193,14 +194,14 @@ test('批量下载启动失败时移除临时命名监听', async () => {
   assert.equal(filenameListener, undefined);
 });
 
-test('批量目录不允许路径穿越', () => {
+test('文件名不允许包含路径穿越', () => {
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/offscreen.html' };
   let result;
-  listener({ type: 'blob-register', url: 'blob:chrome-extension://test-extension/invalid', filename: 'ootd_001.jpeg', relativePath: '../ootd/ootd_001.jpeg' }, sender, value => { result = value; });
+  listener({ type: 'blob-register', url: 'blob:chrome-extension://test-extension/invalid', filename: '../ootd_001.jpeg' }, sender, value => { result = value; });
   assert.deepEqual(result, { ok: false });
 });
 
-test('并发批量下载的同名笔记分配到不同目录', async () => {
+test('并发批量下载的同名笔记都使用单层文件名', async () => {
   requests.length = 0;
   delete storageData.xhsNoteFolders;
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/popup.html' };
@@ -209,7 +210,7 @@ test('并发批量下载的同名笔记分配到不同目录', async () => {
   const secondId = '6ac0ae3a000000001203c6da';
   const outcomes = await Promise.all([submit('6ac0ae3a000000001203c6d9'), submit(secondId)]);
   assert.ok(outcomes.every(result => result.started === 1));
-  assert.deepEqual(requests.map(message => message.relativePath).sort(), [
-    '小邵/ootd/ootd_001.jpeg', `小邵/ootd_${secondId}/ootd_001.jpeg`,
-  ].sort());
+  assert.deepEqual(requests.map(message => message.filename), ['ootd_001.jpeg', 'ootd_001.jpeg']);
+  assert.ok(requests.every(message => message.relativePath === undefined));
+  assert.equal(storageData.xhsNoteFolders, undefined);
 });

@@ -43,7 +43,7 @@ test('单张图片通过后台获取后按标题文件名单独保存', async ()
   assert.equal(messages[0].relativePath, undefined);
 });
 
-test('全部下载通过后台创建目录，单个文件名保持标题序号', async () => {
+test('离屏页面忽略旧版目录参数，始终只提交文件名', async () => {
   messages.length = 0;
   clicked.length = 0;
   const message = { target: 'offscreen', type: 'save-media', url: 'https://ci.xiaohongshu.com/a', filename: 'ootd_001.jpeg', relativePath: '小邵/ootd/ootd_001.jpeg' };
@@ -52,7 +52,8 @@ test('全部下载通过后台创建目录，单个文件名保持标题序号',
   assert.deepEqual(result, { ok: true });
   assert.deepEqual(clicked, []);
   assert.deepEqual(messages.map(item => item.type), ['blob-register', 'blob-start', 'blob-wait']);
-  assert.equal(messages[0].relativePath, message.relativePath);
+  assert.equal(messages[0].filename, 'ootd_001.jpeg');
+  assert.equal(messages[0].relativePath, undefined);
 });
 
 test('不信任域名的资源不会被获取或保存', async () => {

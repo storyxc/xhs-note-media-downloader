@@ -97,7 +97,7 @@ test('下划线字段标记的实况缺少视频地址时显示提示', () => {
   assert.ok(result.warnings.some(warning => warning.includes('动图')));
 });
 
-test('读取当前笔记作者昵称供批量下载创建目录', () => {
+test('读取当前笔记作者昵称', () => {
   preparePage({ title: 'ootd', user: { nickname: '小邵' }, imageList: [{ urlDefault: 'https://ci.xiaohongshu.com/a.jpg' }] });
   assert.equal(extractCurrentNote().author, '小邵');
 });

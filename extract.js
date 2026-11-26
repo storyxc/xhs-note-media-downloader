@@ -138,7 +138,6 @@ export function extractCurrentNote() {
     const items = [];
     const warnings = [];
     if (!hasTitle) warnings.push('当前笔记没有可读取的标题，文件将使用笔记 ID 命名。');
-    if (!hasAuthor) warnings.push('未能读取作者昵称，批量下载将使用“未知作者”目录。');
     let missingImages = 0;
     let missingLive = 0;
     let unknownFormats = 0;
