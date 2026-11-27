@@ -18,6 +18,7 @@ globalThis.chrome = {
     getContexts: async () => [{ documentUrl: 'chrome-extension://test-extension/offscreen.html' }],
     sendMessage: async message => {
       requests.push(message);
+      if (message.type === 'download') return { started: message.items.length, total: message.items.length };
       return { ok: true };
     },
   },
@@ -59,7 +60,8 @@ test('插件弹窗发出的单项下载请求由后台处理', async () => {
     assert.equal(keepAlive, true);
   });
   assert.equal(response.started, 1);
-  assert.equal(requests[0].filename, '笔记_001.jpg');
+  assert.equal(requests[0].title, '笔记');
+  assert.equal(requests[0].items[0].url, 'https://ci.xiaohongshu.com/a.jpg');
   assert.equal(requests[0].target, 'offscreen');
 });
 
@@ -201,7 +203,7 @@ test('文件名不允许包含路径穿越', () => {
   assert.deepEqual(result, { ok: false });
 });
 
-test('并发批量下载的同名笔记都使用单层文件名', async () => {
+test('并发批量下载完整交给离屏页面处理，不添加作者或笔记目录', async () => {
   requests.length = 0;
   delete storageData.xhsNoteFolders;
   const sender = { id: 'test-extension', url: 'chrome-extension://test-extension/popup.html' };
@@ -210,7 +212,8 @@ test('并发批量下载的同名笔记都使用单层文件名', async () => {
   const secondId = '6ac0ae3a000000001203c6da';
   const outcomes = await Promise.all([submit('6ac0ae3a000000001203c6d9'), submit(secondId)]);
   assert.ok(outcomes.every(result => result.started === 1));
-  assert.deepEqual(requests.map(message => message.filename), ['ootd_001.jpeg', 'ootd_001.jpeg']);
+  assert.deepEqual(requests.map(message => message.title), ['ootd', 'ootd']);
+  assert.ok(requests.every(message => message.items[0].url === item.url));
   assert.ok(requests.every(message => message.relativePath === undefined));
   assert.equal(storageData.xhsNoteFolders, undefined);
 });

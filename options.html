@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置 · 笔记媒体下载</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="settings-page">
+    <header class="page-header">
+      <div class="brand-icon" aria-hidden="true">↓</div>
+      <div>
+        <p class="eyebrow">笔记媒体下载</p>
+        <h1>设置</h1>
+      </div>
+    </header>
+
+    <section class="settings-card" aria-labelledby="download-heading">
+      <h2 id="download-heading">默认下载路径</h2>
+      <p class="description">使用 Chrome 下载目录，或选择自定义文件夹，设置会自动保存。</p>
+
+      <div class="directory-panel">
+        <svg class="folder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3V7Z" stroke-linejoin="round"/>
+        </svg>
+        <div class="directory-text">
+          <p id="directory-type" class="directory-type">当前下载位置</p>
+          <p id="directory-name" class="directory-name">正在读取…</p>
+          <p id="directory-hint" class="directory-hint">未设置自定义文件夹时，沿用 Chrome 的下载目录。</p>
+        </div>
+      </div>
+
+      <p class="directory-help">Chrome 不允许直接授权整个 Downloads、桌面或文档目录，可选择其中的子文件夹，如 <code>Downloads/小红书</code>。若要保存到 Downloads 根目录，请使用 Chrome 下载目录，并在<button id="browser-download-settings" class="inline-button" type="button">Chrome 下载设置</button>中确认下载位置。</p>
+
+      <div class="button-row">
+        <button id="choose-directory" class="primary-button" type="button" disabled>选择自定义文件夹</button>
+        <button id="authorize-directory" class="secondary-button" type="button" hidden>重新授权</button>
+        <button id="reset-directory" class="text-button" type="button" disabled>使用 Chrome 下载目录</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="help" aria-labelledby="help-heading">
+      <h2 id="help-heading">保存说明</h2>
+      <ul>
+        <li>单张和批量下载都使用此路径，文件直接保存在所选文件夹中。</li>
+        <li>同名文件自动添加数字后缀，不覆盖已有文件。</li>
+        <li>自定义路径保存的文件请到所选文件夹查看；默认模式可在 Chrome 下载列表查看。</li>
+        <li>浏览器重启后若需要授权，可回到这里点击“重新授权”。</li>
+      </ul>
+    </section>
+    <footer>笔记媒体下载 · 设置仅保存在当前浏览器</footer>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

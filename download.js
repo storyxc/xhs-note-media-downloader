@@ -40,7 +40,7 @@ function isValidItem(item) {
 }
 
 /**
- * 按用户所选顺序逐项下载到 Chrome 的下载根目录，前一项完成后再处理下一项。
+ * 按用户所选顺序逐项保存到调用方确定的目录，前一项完成后再处理下一项。
  * @param {string} title 笔记标题，用于生成文件名。
  * @param {object[]} items 待下载媒体；每项必须来自受支持的媒体域名。
  * @param {(options: object) => Promise<unknown>} download 接收地址和文件名的下载函数，完成后返回。
@@ -53,17 +53,20 @@ export async function startDownloads(title, items, download) {
     if (!isValidItem(item)) return { started, total: selected.length, error: '资源地址或格式不受支持，已停止后续下载。' };
     try {
       const filename = filenameFor(title, item);
-      // 只提交文件名，避免批量下载创建子目录；同名文件由 Chrome 自动区分。
+      // 只传递单个文件名，目录由本次任务固定的保存函数处理，避免混入作者或笔记子目录。
       await download({ url: item.url, filename, conflictAction: 'uniquify', saveAs: false });
       started += 1;
     } catch (error) {
       // 位置不符时文件已经写入磁盘，计入已保存数量并停止后续下载。
       if (error?.code === 'LOCATION_OVERRIDDEN') started += 1;
-      const message = error?.code === 'LOCATION_OVERRIDDEN'
-        ? '文件已保存，但位置与已记录的下载根目录不同，请查看 Chrome 下载列表和下载设置。'
-        : error?.code === 'NAME_OVERRIDDEN'
-          ? '其他下载扩展修改了文件名或目录，请暂时停用相关扩展后重试。'
-          : '下载或保存失败，请检查网络和 Chrome 下载列表。';
+      const messages = {
+        LOCATION_OVERRIDDEN: '文件已保存，但位置与已记录的下载根目录不同，请查看 Chrome 下载列表和下载设置。',
+        NAME_OVERRIDDEN: '其他下载扩展修改了文件名或目录，请暂时停用相关扩展后重试。',
+        DIRECTORY_PERMISSION_REQUIRED: '下载文件夹的授权已失效，请打开设置重新授权后重试。',
+        DIRECTORY_UNAVAILABLE: '下载文件夹已被移动或删除，请打开设置重新选择。',
+        DIRECTORY_WRITE_FAILED: '无法写入下载文件夹，请检查文件夹权限和磁盘剩余空间。',
+      };
+      const message = messages[error?.code] || '下载或保存失败，请检查网络、目标文件夹和可用空间。';
       return { started, total: selected.length, error: message };
     }
   }

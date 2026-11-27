@@ -1,4 +1,5 @@
 import { extractCurrentNote } from './extract.js';
+import { getDownloadDirectory } from './download-settings.js';
 
 const elements = {
   message: document.getElementById('message'),
@@ -9,6 +10,8 @@ const elements = {
   grid: document.getElementById('media-grid'),
   refresh: document.getElementById('refresh'),
   all: document.getElementById('download-all'),
+  settings: document.getElementById('settings'),
+  directory: document.getElementById('download-directory'),
 };
 let currentNote = null;
 let busy = false;
@@ -26,6 +29,12 @@ function setBusy(value) {
   for (const button of elements.grid.querySelectorAll('button')) button.disabled = value;
 }
 
+/**
+ * 提交用户选择的媒体，并按实际保存方式显示完成位置或首个错误。
+ * @param {object[]} items 当前笔记中选中的媒体；没有笔记或正在下载时忽略。
+ * @param {'single'|'batch'} mode 用户选择的下载方式，两者共用默认下载路径。
+ * @returns {Promise<void>} 后台完成后更新提示；失败时解除忙碌状态供重试。
+ */
 async function submit(items, mode) {
   if (!currentNote || busy) return;
   setBusy(true);
@@ -34,11 +43,40 @@ async function submit(items, mode) {
     const result = await chrome.runtime.sendMessage({ type: 'download', title: currentNote.title, author: currentNote.author, noteId: currentNote.noteId, mode, items });
     if (!result) throw new Error('empty response');
     const count = `已保存 ${result.started}/${result.total} 个文件`;
-    showMessage(result.error ? `${count}。${result.error}` : `${count}，可在 Chrome 下载列表查看。`, result.error ? 'error' : 'success');
+    const location = result.directoryName ? `，保存在“${result.directoryName}”文件夹中。` : '，可在 Chrome 下载列表查看。';
+    showMessage(result.error ? `${count}。${result.error}` : `${count}${location}`, result.error ? 'error' : 'success');
   } catch {
     showMessage('无法提交下载，请重新打开插件后重试。', 'error');
   } finally {
     setBusy(false);
+  }
+}
+
+/**
+ * 在弹窗中展示当前配置的目录名称；权限失效时引导用户从设置页恢复。
+ * @returns {Promise<void>} 目录提示更新完成，读取异常不影响当前笔记展示。
+ */
+async function loadDownloadDirectory() {
+  try {
+    const directory = await getDownloadDirectory();
+    const granted = directory ? await directory.queryPermission({ mode: 'readwrite' }) === 'granted' : true;
+    elements.directory.textContent = directory
+      ? `保存到：${directory.name}${granted ? '' : '（请在设置中重新授权）'}`
+      : '保存到：Chrome 默认下载目录';
+  } catch {
+    elements.directory.textContent = '无法读取下载路径，请打开设置检查。';
+  }
+}
+
+/**
+ * 打开扩展的独立设置页，使用户在弹窗关闭后仍可选择并授权文件夹。
+ * @returns {Promise<void>} 设置页打开；失败时在弹窗展示错误。
+ */
+async function openSettings() {
+  try {
+    await chrome.runtime.openOptionsPage();
+  } catch {
+    showMessage('无法打开设置，请在扩展管理页面点击“扩展程序选项”。', 'error');
   }
 }
 
@@ -133,4 +171,6 @@ async function readCurrentNote() {
 
 elements.refresh.addEventListener('click', readCurrentNote);
 elements.all.addEventListener('click', () => submit(currentNote?.items || [], 'batch'));
+elements.settings.addEventListener('click', openSettings);
+loadDownloadDirectory();
 readCurrentNote();

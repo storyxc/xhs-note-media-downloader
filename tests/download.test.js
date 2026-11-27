@@ -114,3 +114,28 @@ test('文件已保存但位置不符时，提示实际状态并停止后续下�
   assert.match(result.error, /文件已保存/);
   assert.match(result.error, /下载列表/);
 });
+
+test('自定义目录权限失效时提示设置页重新授权并停止后续文件', async () => {
+  const items = [
+    { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a.jpeg' },
+    { kind: 'image', index: 2, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/b.jpeg' },
+  ];
+  let calls = 0;
+  const result = await startDownloads('笔记', items, async () => {
+    calls += 1;
+    throw Object.assign(new Error('权限失效'), { code: 'DIRECTORY_PERMISSION_REQUIRED' });
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.started, 0);
+  assert.match(result.error, /设置.*授权/);
+});
+
+test('自定义目录写入失败时明确提示文件夹和磁盘空间', async () => {
+  const result = await startDownloads('笔记', [
+    { kind: 'image', index: 1, extension: 'jpeg', url: 'https://ci.xiaohongshu.com/a.jpeg' },
+  ], async () => {
+    throw Object.assign(new Error('磁盘已满'), { code: 'DIRECTORY_WRITE_FAILED' });
+  });
+  assert.equal(result.started, 0);
+  assert.match(result.error, /文件夹.*空间/);
+});

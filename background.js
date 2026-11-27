@@ -1,4 +1,3 @@
-import { startDownloads } from './download.js';
 const jobsByUrl = new Map();
 const jobsById = new Map();
 const namingJobs = new Set();
@@ -168,14 +167,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.url !== chrome.runtime.getURL('popup.html') || message?.type !== 'download') return false;
   (async () => {
     await ensureOffscreen();
-    return startDownloads(message.title, message.items, async options => {
-      const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'save-media', url: options.url, filename: options.filename });
-      if (!result?.ok) {
-        const error = new Error('保存失败');
-        error.code = result?.code;
-        throw error;
-      }
-    });
+    // 在离屏页面中固定整次任务的目录句柄，防止批量下载途中更改设置导致文件分散。
+    return chrome.runtime.sendMessage({ target: 'offscreen', type: 'download', title: message.title, items: message.items });
   })().then(respond).catch(() => respond({ started: 0, total: 0, error: '无法启动后台下载，请重新打开插件后重试。' }));
   return true;
 });
